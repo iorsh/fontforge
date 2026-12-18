@@ -326,12 +326,5 @@ int  GGDKDrawLayoutLineStart(GWindow w, int l);
 
 // END functions in ggdkcdraw.c
 
-// Functions in ggdkcocoa.m
-
-char *_GGDKDrawCocoa_GetClipboardText(void);
-void _GGDKDrawCocoa_SetClipboardText(const char *text);
-
-// END functions in ggdkcocoa.m
-
 
 #endif /* FONTFORGE_GGDKDRAWP_H */

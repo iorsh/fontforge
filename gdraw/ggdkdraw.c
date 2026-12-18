@@ -1836,20 +1836,6 @@ static void GGDKDrawAddSelectionType(GWindow w, enum selnames sel, char *type, v
     sd->unit_size = unitsize;
     sd->gendata = gendata;
     sd->freedata = freedata;
-
-#ifdef GDK_WINDOWING_QUARTZ
-    if (sel == sn_clipboard && type_atom == gdk_atom_intern_static_string("UTF8_STRING")) {
-        char *data = sd->data;
-        if (sd->gendata) {
-            int len;
-            data = sd->gendata(sd->data, &len);
-        }
-        _GGDKDrawCocoa_SetClipboardText(data);
-        if (sd->gendata) {
-            free(data);
-        }
-    }
-#endif
 }
 
 static void *GGDKDrawRequestSelection(GWindow w, enum selnames sn, char *typename, int32_t *len) {
@@ -1865,16 +1851,6 @@ static void *GGDKDrawRequestSelection(GWindow w, enum selnames sn, char *typenam
     if ((int)sn < 0 || sn >= sn_max || gw->is_waiting_for_selection || gw->is_dying) {
         return NULL;
     }
-
-#ifdef GDK_WINDOWING_QUARTZ
-    if (sn == sn_clipboard && type_atom == gdk_atom_intern_static_string("UTF8_STRING")) {
-        ret = _GGDKDrawCocoa_GetClipboardText();
-        if (ret && len) {
-            *len = strlen(ret);
-        }
-        return ret;
-    }
-#endif
 
     // If we own the selection, get the data ourselves...
     if (gdisp->selinfo[sn].owner != NULL) {
