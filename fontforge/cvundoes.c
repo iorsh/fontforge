@@ -65,11 +65,6 @@ extern char *coord_sep;
 int onlycopydisplayed = 0;
 int copymetadata = 0;
 int copyttfinstr = 0;
-#if defined(__Mac)
-int export_clipboard = 0;
-#else
-int export_clipboard = 1;
-#endif
 
 
 /* ********************************* Undoes ********************************* */
@@ -1252,7 +1247,7 @@ void CopyBufferFree(void) {
 
 static void CopyBufferFreeGrab(void) {
     CopyBufferFree();
-    if ( FontViewFirst()!=NULL && !no_windowing_ui && export_clipboard )
+    if ( FontViewFirst()!=NULL && !no_windowing_ui )
 	ClipboardGrab();
 }
 
