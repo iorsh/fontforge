@@ -1879,50 +1879,30 @@ static void *GGDKDrawRequestSelection(GWindow w, enum selnames sn, char *typenam
         }
     }
 
-#ifndef GDK_WINDOWING_QUARTZ
-    // Otherwise we have to ask the owner for the data.
-    gdk_selection_convert(gw->w, gdisp->selinfo[sn].sel_atom, type_atom, gdisp->last_event_time);
-
-    // On Windows, gdk_selection_convert is synchronous. Avoid the fluff of waiting
-    // which also can cause segfault if a window gets destroyed in the meantime...
-#ifdef GDK_WINDOWING_X11
+    // gtk_clipboard_wait_for_contents() waits using the main loop, so other
+    // handler may be called in-between and interfere with the selection. We
+    // shall mark the window as waiting for selection and ignore any other
+    // selection events until we get the notify event.
     gw->is_waiting_for_selection = true;
     gw->is_notified_of_selection = false;
 
-    GTimer_GTK *timer = g_timer_new();
-    g_timer_start(timer);
-
-    while (gw->is_waiting_for_selection) {
-        if (g_timer_elapsed(timer, NULL) >= (double)gdisp->sel_notify_timeout) {
-            break;
-        }
-        GGDKDrawProcessPendingEvents((GDisplay *)gdisp);
-    }
-    g_timer_destroy(timer);
-
-    if (gw->is_notified_of_selection) {
-#endif
-        guchar *data;
-        GdkAtom received_type;
-        gint received_format;
-        gint rlen = gdk_selection_property_get(gw->w, &data, &received_type, &received_format);
-        if (data != NULL) {
-            ret = calloc(rlen + 4, 1);
-            if (ret) {
-                memcpy(ret, data, rlen);
-                if (len) {
-                    *len = rlen;
-                }
+    GtkClipboard* cb = gtk_clipboard_get_for_display(gw->display->display, gdisp->selinfo[sn].sel_atom);
+    GtkSelectionData* sel = gtk_clipboard_wait_for_contents(cb, type_atom);
+    if (sel != NULL) {
+        gint rlen = 0;
+        const guchar *data = gtk_selection_data_get_data_with_length(sel, &rlen);
+        ret = calloc(rlen + 4, 1);
+        if (ret) {
+            memcpy(ret, data, rlen);
+            if (len) {
+                *len = rlen;
             }
-            g_free(data);
         }
-#ifdef GDK_WINDOWING_X11
+        gtk_selection_data_free(sel);
     }
 
     gw->is_waiting_for_selection = false;
     gw->is_notified_of_selection = false;
-#endif // GDK_WINDOWING_X11
-#endif // GDK_WINDOWING_QUARTZ
 
     return ret;
 }
