@@ -2109,14 +2109,17 @@ static void PasteNonExistantRefCheck(SplineChar *sc,Undoes *paster,RefChar *ref,
     }
 }
 
-static const char* SCGetPasteableClipboardType(int* type) {
+static const char* SCGetPasteableClipboardType() {
     static const char* mimes[] = {
         "image/svg+xml",
         "image/svg-xml",
         "image/svg",
         "image/x-inkscape-svg",
-        "image/eps",
-        "image/ps",
+        // Our PS/PDF interpreter is very limited. Running it with whatever has
+	// landed on the clipboard leads to crashes, infinite loops, and is
+	// generally not a good idea.
+        // "image/eps",
+        // "image/ps",
 #ifndef _NO_LIBPNG
         "image/png",
 #endif
@@ -2130,9 +2133,6 @@ static const char* SCGetPasteableClipboardType(int* type) {
 
     for (int tp = 0; mimes[tp]; ++tp) {
         if (ClipboardHasType(mimes[tp])) {
-            if (type) {
-                *type = tp;
-            }
             return mimes[tp];
         }
     }
@@ -2140,17 +2140,17 @@ static const char* SCGetPasteableClipboardType(int* type) {
 }
 
 int SCClipboardHasPasteableContents(void) {
-    return SCGetPasteableClipboardType(NULL) != NULL;
+    return SCGetPasteableClipboardType() != NULL;
 }
 
 static void SCCheckXClipboard(SplineChar *sc,int layer,int doclear) {
-    int type; int32_t len;
+    int32_t len;
     const char *mime;
     char *paste;
     FILE *temp;
     GImage *image;
 
-    if ((mime = SCGetPasteableClipboardType(&type)) == NULL) {
+    if ((mime = SCGetPasteableClipboardType()) == NULL) {
         return;
     }
 
@@ -2162,18 +2162,18 @@ return;
     if ( temp!=NULL ) {
 	fwrite(paste,1,len,temp);
 	rewind(temp);
-	if ( type==4 || type==5 ) {	/* eps/ps */
-	    SCImportPSFile(sc,layer,temp,doclear,ImportParamsState());
-	} else if ( type<=3 ) {
+	if ( strstr(mime, "svg") ) {
 	    SCImportSVG(sc,layer,NULL,paste,len,NULL,doclear,ImportParamsState());
 	} else {
 #ifndef _NO_LIBPNG
-	    if ( type==6 )
+	    if ( strstr(mime, "png") )
 		image = GImageRead_Png(temp);
 	    else
 #endif
+	    if ( strstr(mime, "bmp") )
 		image = GImageRead_Bmp(temp);
-	    SCAddScaleImage(sc,image,doclear,layer,ImportParamsState());
+	    if ( image!=NULL )
+		SCAddScaleImage(sc,image,doclear,layer,ImportParamsState());
 	}
 	fclose(temp);
     }
